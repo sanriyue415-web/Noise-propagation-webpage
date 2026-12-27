@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#123428" />
+  <meta name="description" content="大连大学 3D 数字校园：依据官方资料与开放地理数据重建的山海校园模型，可旋转、缩放、点选建筑与地标。" />
+  <title>大连大学 · 山海连大 | 3D 数字校园</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102f23'/%3E%3Cpath d='M10 46 24 28l9 11 6-8 15 15' fill='none' stroke='%23e1c185' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=20261226b" />
+</head>
+<body class="intro-open">
+  <canvas id="scene" aria-label="大连大学三维校园模型，可拖动旋转、滚轮缩放、右键平移（到校园边界自动停止）"></canvas>
+  <div class="scene-vignette" aria-hidden="true"></div>
+  <div id="labels" class="labels-layer" aria-label="校园地标"></div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="大连大学 3D 数字校园" title="独立重建 · 非官方">
+      <svg class="brand-mark" viewBox="0 0 48 48" role="img" aria-hidden="true">
+        <circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M9 31.5 18 20l6.5 7.4L29 21l10 11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M8.5 36.5h31" stroke="currentColor" stroke-width="1.1"/>
+        <path d="M24 13.4c2.5-3.2 5.3-3.5 7.5-3.4-.2 3-1.5 5.3-4.3 6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-copy">
+        <strong>大连大学</strong>
+        <span>DALIAN UNIVERSITY · 3D CAMPUS</span>
+      </div>
+    </div>
+    <nav class="top-actions" aria-label="页面功能">
+      <button type="button" id="overviewBtn" class="top-btn">校园概览</button>
+      <button type="button" id="placesBtn" class="top-btn">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12.3 12.3 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        地标
+      </button>
+      <button type="button" id="sourcesBtn" class="top-btn top-btn-quiet">数据与来源</button>
+    </nav>
+  </header>
+
+  <aside class="intro-panel" id="introPanel" aria-label="校园介绍">
+    <div class="intro-eyebrow">
+      <span class="eyebrow-rule"></span>
+      <span>DALIAN UNIVERSITY · SINCE 1948</span>
+    </div>
+    <h1>
+      <span>山海之间</span>
+      <em>森林式大学</em>
+    </h1>
+    <p class="intro-lead">
+      依大黑山而建，向渤海湾而望。以开放地理数据与官方校园资料为底，重建大连大学的建筑、道路、湖岸与林冠。
+    </p>
+
+    <div class="intro-stats" aria-label="校园数据">
+      <div class="stat">
+        <strong>119.22<small>万㎡</small></strong>
+        <span>校园占地</span>
+      </div>
+      <div class="stat">
+        <strong>49.29<small>万㎡</small></strong>
+        <span>建筑面积</span>
+      </div>
+      <div class="stat">
+        <strong>26<small>个</small></strong>
+        <span>学院</span>
+      </div>
+    </div>
+
+    <div class="intro-actions">
+      <button type="button" class="primary-btn" id="enterBtn">
+        开始探索
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="ghost-btn" id="introSourcesBtn">数据与来源</button>
+    </div>
+
+    <div class="intro-foot">
+      <span>39.0997° N</span>
+      <span>121.8150° E</span>
+      <span>大连 · 金州 · 学府大街 10 号</span>
+      <span>独立重建 · 非官方</span>
+    </div>
+    <div class="intro-orbit-caption" aria-hidden="true">MOVE · ZOOM · DISCOVER</div>
+  </aside>
+
+  <aside class="detail-panel" id="detailPanel" aria-hidden="true" aria-live="polite">
+    <div class="detail-top">
+      <span class="detail-kicker" id="detailKicker">LANDMARK</span>
+      <button type="button" class="panel-close" id="closeDetailBtn" aria-label="关闭详情">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <h2 id="detailTitle">山海连大</h2>
+    <p class="detail-en" id="detailEn"></p>
+    <p class="detail-desc" id="detailDesc"></p>
+    <div class="detail-facts" id="detailFacts"></div>
+    <div class="detail-source" id="detailSourceBlock">
+      <div class="source-heading">资料来源</div>
+      <p id="detailSource"></p>
+      <div class="confidence"><span class="confidence-dot" aria-hidden="true"></span><span id="detailConfidence"></span></div>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="text-btn" id="detailFocus">
+        聚焦当前对象
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v4M10 13v4M3 10h4M13 10h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+      <button type="button" class="text-btn text-btn-quiet" id="detailCloseBtn">返回全景</button>
+    </div>
+  </aside>
+
+  <div class="bottom-dock" id="bottomDock" role="toolbar" aria-label="视角与显示工具">
+    <div class="dock-group dock-views">
+      <span class="dock-label">视角</span>
+      <button type="button" class="view-btn active" data-view="overview">全景</button>
+      <button type="button" class="view-btn" data-view="east-gate">东门</button>
+      <button type="button" class="view-btn" data-view="library">图书馆</button>
+      <button type="button" class="view-btn" data-view="clock-tower">钟楼</button>
+      <button type="button" class="view-btn" data-view="youming-lake">有名湖</button>
+      <button type="button" class="view-btn" data-view="center-stadium">体育场</button>
+      <button type="button" class="view-btn" data-view="student-center">南区</button>
+    </div>
+    <div class="dock-divider" aria-hidden="true"></div>
+    <div class="dock-group dock-tools">
+      <button type="button" class="tool-btn" id="tourToggle" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 9.2V6.4c0-.7.6-1.3 1.3-1.3h8.4c.7 0 1.3.6 1.3 1.3v2.8M4.5 10.8v2.8c0 .7.6 1.3 1.3 1.3h8.4c.7 0 1.3-.6 1.3-1.3v-2.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m8.4 7.5 3.8 2.5-3.8 2.5Z" fill="currentColor"/></svg>
+        <span class="toggle-label">自动巡游</span>
+      </button>
+      <button type="button" class="tool-btn active" id="labelsToggle" aria-pressed="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s5-4.1 5-8.2A5 5 0 0 0 5 8.8C5 12.9 10 17 10 17Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="8.7" r="1.7" fill="currentColor"/></svg>
+        <span class="toggle-label">标注</span>
+      </button>
+      <button type="button" class="tool-btn" id="nightToggle" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v2.2M10 15.8V18M2 10h2.2M15.8 10H18M4.3 4.3l1.6 1.6M14.1 14.1l1.6 1.6M15.7 4.3l-1.6 1.6M5.9 14.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.7 12.6A6.4 6.4 0 0 1 7.4 4.3a6.7 6.7 0 1 0 8.3 8.3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span class="toggle-label">日景</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="compass" aria-hidden="true">
+    <div class="compass-ring">
+      <span class="compass-n">N</span>
+      <span class="compass-e">E</span>
+      <span class="compass-s">S</span>
+      <span class="compass-w">W</span>
+      <div class="compass-needle" id="compassNeedle">
+        <span class="needle-north"></span>
+        <span class="needle-south"></span>
+      </div>
+    </div>
+    <span class="compass-caption">N</span>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="status"></div>
+  <div class="scene-hint" id="sceneHint">
+    <span>拖动旋转</span><i></i><span>滚轮缩放</span><i></i><span>右键平移 · 到边界停止</span>
+  </div>
+
+  <div class="drawer" id="placesDrawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="places"></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="placesTitle">
+      <div class="drawer-head">
+        <div>
+          <span class="panel-kicker">EXPLORE THE CAMPUS</span>
+          <h3 id="placesTitle">校园地标</h3>
+        </div>
+        <button type="button" class="panel-close" id="closePlacesBtn" aria-label="关闭地标列表">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <label class="search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12.3 12.3 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input type="search" id="placesSearch" placeholder="搜索建筑、地标或类别" autocomplete="off" />
+      </label>
+      <div class="places-list" id="placesList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="sourcesModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="sources"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
+      <div class="modal-head">
+        <div>
+          <span class="panel-kicker">DATA &amp; SOURCES</span>
+          <h3 id="sourcesTitle">模型数据与来源</h3>
+        </div>
+        <button type="button" class="panel-close" id="closeSourcesBtn" aria-label="关闭数据说明">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="modal-intro">
+        这是一个“可环看、可点选”的三维校园网页，不是测绘级数字孪生。本版只保留大连大学校园本体：校门外仅保留直接连接东门和南门的学府大街/校园南路，其余城市、周边建筑、道路与山体背景均不渲染；拖动视角的视点被限制在校园内容边界内。建筑轮廓按参考地图（map.bmcx.com 腾讯卫星混合图）的建筑叠加层重建，并进一步参考连大云漫游（dluvr.cn）的室外/航拍实景全景校正建筑外观、门楼、湖岸与树木；建筑名称与关键尺寸由官方资料交叉核实，高度未能逐栋实测的部分在模型中明确标为估算。
+      </p>
+      <div class="modal-scroll">
+        <div class="sources-list" id="sourcesList"></div>
+        <section class="notes-block">
+          <h4>边界与局限</h4>
+          <ul id="notesList"></ul>
+        </section>
+        <section class="notes-block">
+          <h4>模型卡片</h4>
+          <div class="model-cards">
+            <div><span>坐标系</span><strong>本地米制 · x 东 / y 北</strong></div>
+            <div><span>建筑轮廓</span><strong>参考地图 246 + OSM 补遗 10</strong></div>
+            <div><span>实景参考</span><strong>连大云漫游 · 62 个全景场景</strong></div>
+            <div><span>校园官方面积</span><strong>119.22 万㎡</strong></div>
+            <div><span>模型范围</span><strong>校园核心区 + 南北生活区 + 大黑山前缘</strong></div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="primary-btn" id="sourcesCloseBottom">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading" role="status" aria-live="polite">
+    <div class="loader-orbit" aria-hidden="true"><span></span></div>
+    <div class="loader-title">DALIAN UNIVERSITY</div>
+    <div class="loader-message" id="loadingMessage">正在构建山海校园…</div>
+    <div class="loader-line"><i></i></div>
+  </div>
+
+  <script src="./app.js?v=20261226b"></script>
+</body>
+</html>
